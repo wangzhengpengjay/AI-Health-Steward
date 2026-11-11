@@ -28,7 +28,12 @@
 ## 🚀 Quick Start
 
 ```bash
-git clone https://github.com/zhengpengwangjay/AI-Health-Steward.git
+# HTTPS (or click the green "Code" button on the repo page)
+git clone https://github.com/wangzhengpengjay/AI-Health-Steward.git
+
+# or SSH
+git clone git@github.com:wangzhengpengjay/AI-Health-Steward.git
+
 cd AI-Health-Steward
 cp .env.example .env          # Fill in your API key
 cp .env backend/.env
