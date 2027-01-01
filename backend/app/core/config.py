@@ -9,16 +9,21 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 def _find_env_file() -> str:
-    """Locate .env: prefer /app/.env (Docker), fall back to ../.env (local dev)."""
+    """Locate .env: prefer ENV_FILE / /app/.env (Docker) / backend/.env, fall back to ../.env (local dev)."""
     candidates = [
+        os.environ.get("ENV_FILE", ""),
         "/app/.env",            # Docker container
+        ".env",                 # cwd (e.g. backend/.env or /app/.env)
+        str(Path(__file__).resolve().parents[2] / ".env"),  # backend/.env
         "../.env",              # local dev (backend/ is cwd)
         str(Path(__file__).resolve().parents[3] / ".env"),  # project root from config.py
     ]
     for p in candidates:
-        if os.path.isfile(p):
+        if p and os.path.isfile(p):
             return p
-    return "../.env"  # default fallback
+    if os.path.isdir("/app"):
+        return "/app/.env"
+    return str(Path(__file__).resolve().parents[2] / ".env")
 
 
 class Settings(BaseSettings):

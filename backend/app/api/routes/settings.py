@@ -129,15 +129,15 @@ _FIELD_TO_ENV: dict[str, str] = {
 
 
 def _update_env_file(env_path: str, updates: dict[str, str]) -> None:
-    """Write updated key-value pairs into .env file, preserving other lines."""
-    if not os.path.isfile(env_path):
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f".env file not found at {env_path}",
-        )
-
-    with open(env_path, "r", encoding="utf-8") as f:
-        lines = f.readlines()
+    """Write updated key-value pairs into .env file, creating it if absent and preserving other lines."""
+    if os.path.isfile(env_path):
+        with open(env_path, "r", encoding="utf-8") as f:
+            lines = f.readlines()
+    else:
+        parent = os.path.dirname(os.path.abspath(env_path))
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        lines = []
 
     updated_keys: set[str] = set()
     new_lines: list[str] = []
@@ -348,30 +348,3 @@ async def update_userdata_path(payload: UserDataPathUpdate) -> dict[str, Any]:
         return {"updated": False, "message": "新路径与当前路径相同"}
 
     new_path.mkdir(parents=True, exist_ok=True)
-
-    # Move contents
-    if old_path.exists() and old_path != new_path:
-        for item in old_path.iterdir():
-            dest = new_path / item.name
-            if dest.exists():
-                shutil.rmtree(str(dest)) if dest.is_dir() else dest.unlink()
-            shutil.move(str(item), str(dest))
-
-    # Update .env
-    env_path = get_settings().env_file_path
-    _update_env_file(env_path, {"USERDATA_DIR": str(new_path)})
-    os.environ["USERDATA_DIR"] = str(new_path)
-
-    # Clear cache so settings reload
-    from app.core.config import get_settings as _gs
-    _gs.cache_clear()
-
-    return {
-        "updated": True,
-        "old_path": str(old_path),
-        "new_path": str(new_path),
-        "message": (
-            "文件已迁移。如果使用 Docker，请同时更新 .env 中的 "
-            "USERDATA_HOST_DIR 并重启容器使 bind mount 生效。"
-        ),
-    }
